@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Forged</title>
+<meta name="description" content="Your 75 days. One list a day, a progress picture, and a grid of 75 that turns red.">
+<meta name="theme-color" content="#141414">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Forged">
+<meta name="format-detection" content="telephone=no">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="3"/></filter>
+  <symbol id="diamond" viewBox="0 0 40 48"><path d="M20 1 39 24 20 47 1 24Z" fill="#E3242B"/><text x="20" y="30.5" text-anchor="middle" font-family="Bebas Neue,Impact,sans-serif" font-size="17" fill="#fff">75</text></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-alarm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 10v6M9 13h6M4 4 2 6M20 4l2 2"/></symbol>
+  <symbol id="i-alarmset" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M4 4 2 6M20 4l2 2"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M4 11h5l2-3h8l2 3h5v15H4z"/><circle cx="16" cy="18" r="4.5"/><path d="M6 3v6M3 6h6" stroke-linecap="round"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 34 34" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="2" width="30" height="30" rx="2"/><path d="M2 12h30M2 22h30M12 2v30M22 2v30"/><path d="M4.5 7l2 2 3.5-4M14.5 7l2 2 3.5-4M24.5 7l2 2 3.5-4M4.5 17l2 2 3.5-4M14.5 17l2 2 3.5-4" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4l-8 8 8 8"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></symbol>
+</svg>
+
+<div id="band" aria-hidden="true"></div>
+<main id="phone">
+  <section id="s-boot" class="dark"><svg width="72" height="86"><use href="#diamond"/></svg></section>
+
+  <section id="s-setup" class="dark" hidden>
+    <div class="hero"><svg><use href="#diamond"/></svg><h1>YOUR 75 STARTS HERE</h1><p>Set it up once. Then show up every day.</p></div>
+    <form id="setupForm" novalidate></form>
+  </section>
+
+  <section id="s-today" hidden>
+    <div class="top">
+      <div class="mark"><svg><use href="#diamond"/></svg><span id="markT">FORGED</span></div>
+      <div class="dayhd"><h1 id="dayT">DAY 1</h1><div class="date" id="dateT"></div><div class="stamp" id="stamp" hidden>DAY DONE</div></div>
+      <button class="gridbtn" id="toProgress" aria-label="Open progress"><svg><use href="#i-grid"/></svg></button>
+    </div>
+    <div class="banner" id="banner" hidden><i></i><span id="bannerT"></span></div>
+    <div id="todayBody">
+      <ul class="list" id="list"></ul>
+      <div class="notes">
+        <h2>NOTES:</h2>
+        <textarea id="note" placeholder="Write down anything about today: what was hard, what you learned, what you're proud of."></textarea>
+        <div class="saved" id="saved"></div>
+      </div>
+    </div>
+    <div class="fin" id="fin" hidden></div>
+  </section>
+
+  <section id="s-progress" class="dark" hidden>
+    <div class="ptop">
+      <button class="back" id="toToday" aria-label="Back to today"><svg><use href="#i-back"/></svg></button>
+      <span class="av" id="av"></span>
+      <div><strong id="pname"></strong><small id="pend"></small></div>
+      <button class="gear" id="gear" aria-label="Settings"><svg><use href="#i-gear"/></svg></button>
+    </div>
+    <div class="tabs" role="tablist">
+      <button role="tab" data-t="run">Current Progress</button>
+      <button role="tab" data-t="past">Previous</button>
+      <button role="tab" data-t="photos">Photos</button>
+    </div>
+    <div id="p-run">
+      <div class="pane">
+        <h2 class="ptitle">75 DAYS</h2>
+        <div class="g75" id="g75"></div>
+        <p class="hint">Tap any completed day to view details</p>
+      </div>
+      <div class="rules"><h2>YOUR DAILY RULES</h2><ul id="rules"></ul></div>
+    </div>
+    <div id="p-past" class="pane" hidden><ul class="runs" id="runs"></ul></div>
+    <div id="p-photos" class="pane" hidden>
+      <div class="cmp" id="cmp"><img class="b" id="cb" alt=""><img class="a" id="ca" alt=""><div class="bar"></div><span class="lab la" id="cla"></span><span class="lab lb" id="clb"></span><input type="range" min="0" max="100" value="50" id="cx" aria-label="Before and after slider"></div>
+      <div class="pick" id="pick"><label>Before <select id="sa"></select></label><label>After <select id="sb"></select></label></div>
+      <div class="pg" id="pg"></div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" style="opacity:0" role="status" aria-live="polite"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

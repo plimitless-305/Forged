@@ -1,0 +1,14 @@
+{
+  "appId": "app.forged.seventyfive",
+  "appName": "Forged",
+  "webDir": "dist",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#F3F3F1",
+    "scrollEnabled": true
+  },
+  "plugins": {
+    "SplashScreen": { "launchShowDuration": 600, "backgroundColor": "#141414", "showSpinner": false },
+    "LocalNotifications": { "iconColor": "#E3242B" }
+  }
+}
