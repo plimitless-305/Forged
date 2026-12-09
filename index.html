@@ -33,9 +33,22 @@
   <section id="s-boot" class="dark"><svg width="72" height="86"><use href="#diamond"/></svg></section>
 
   <section id="s-setup" class="dark" hidden>
-    <div class="hero"><svg><use href="#diamond"/></svg><h1>YOUR 75 STARTS HERE</h1><p>Set it up once. Then show up every day.</p></div>
-    <form id="setupForm" novalidate></form>
+    <div id="gate" hidden>
+      <div class="hero"><svg><use href="#diamond"/></svg><h1>FIRST, PUT FORGED ON YOUR HOME SCREEN</h1><p>Then open it from the icon and set it up there. Anything you set up here in Safari stays in Safari.</p></div>
+      <ol class="steps">
+        <li class="step"><span class="num"><span>1</span></span><h2>TAP SHARE</h2><div class="why">The square with the arrow, in Safari's bar at the bottom (or tap <b>•••</b> first).</div><div></div></li>
+        <li class="step"><span class="num"><span>2</span></span><h2>ADD TO HOME SCREEN</h2><div class="why">Scroll down the list if you don't see it right away.</div><div></div></li>
+        <li class="step"><span class="num"><span>3</span></span><h2>TAP ADD, THEN OPEN FORGED</h2><div class="why">Open it from the new red diamond icon on your Home Screen.</div><div></div></li>
+      </ol>
+      <div class="prep-foot"><button class="linkbtn" id="gateSkip">Set it up here in Safari anyway</button></div>
+    </div>
+    <div id="setupBody">
+      <div class="hero"><svg><use href="#diamond"/></svg><h1>YOUR 75 STARTS HERE</h1><p>Set it up once. Then show up every day.</p></div>
+      <form id="setupForm" novalidate></form>
+    </div>
   </section>
+
+  <section id="s-prep" class="dark" hidden><div id="prep"></div></section>
 
   <section id="s-today" hidden>
     <div class="top">
@@ -43,7 +56,7 @@
       <div class="dayhd"><h1 id="dayT">DAY 1</h1><div class="date" id="dateT"></div><div class="stamp" id="stamp" hidden>DAY DONE</div></div>
       <button class="gridbtn" id="toProgress" aria-label="Open progress"><svg><use href="#i-grid"/></svg></button>
     </div>
-    <div class="banner" id="banner" hidden><i></i><span id="bannerT"></span></div>
+    <button type="button" class="banner" id="banner" hidden><i></i><span id="bannerT"></span></button>
     <div id="todayBody">
       <ul class="list" id="list"></ul>
       <div class="notes">

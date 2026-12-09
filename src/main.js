@@ -3,7 +3,7 @@ import '@fontsource/barlow/400.css';
 import '@fontsource/barlow/500.css';
 import '@fontsource/barlow/600.css';
 import './style.css';
-import { APP, DAYS, MAX_TASKS } from './config.js';
+import { APP, DAYS, MAX_TASKS, SHORTCUTS } from './config.js';
 import { add, ymd, parse, fmt, t12, logicalDate, dayNumber, dayEnd, reminderAt } from './days.js';
 import { native, store, capture, shrink, saveToAlbum, canShareFile, shareImage, photos, notify, haptic, statusBar, ready, onResume, exportText, importText } from './platform.js';
 
@@ -64,6 +64,7 @@ function formHTML(edit) {
   <button class="go" type="submit">${edit ? 'SAVE' : 'START'}</button><div class="err" id="ferr" role="alert"></div>
   ${edit ? `<hr class="hr"><span class="lbl" style="font:400 24px/1 var(--disp)">BACKUP</span><p class="small" style="margin:6px 0 10px">Your list, days and notes live only on this phone. Save a backup now and then (photos stay in your Photos app).</p>
   <div class="btns" style="justify-content:flex-start"><button type="button" class="btn o" id="fexp">Save backup</button><button type="button" class="btn o" id="fimp">Restore backup</button></div>
+  ${native ? '' : '<hr class="hr"><span class="lbl" style="font:400 24px/1 var(--disp)">PHONE SETUP</span><p class="small" style="margin:6px 0 10px">Home Screen icon, Forged photo album, and the shortcuts for photos and reminders.</p><div class="btns" style="justify-content:flex-start"><button type="button" class="btn o" id="fprep">Open phone setup</button></div>'}
   <hr class="hr"><div class="btns" style="justify-content:flex-start"><button type="button" class="btn o" id="frestart" style="color:#ff8080">Start over at Day 1</button></div>` : ''}`;
 }
 function bindForm(form, edit) {
@@ -88,6 +89,7 @@ function bindForm(form, edit) {
     else if (el.id === 'frestart') confirmRestart();
     else if (el.id === 'fexp') backup();
     else if (el.id === 'fimp') restore();
+    else if (el.id === 'fprep') { close(); location.hash = 'phone'; }
   };
   form.onsubmit = e => {
     e.preventDefault();
@@ -105,8 +107,8 @@ function bindForm(form, edit) {
       const L = logicalDate(new Date(), draft.end);
       const start = draft.startWhen === 'tomorrow' ? add(L, 1) : L;
       S = { v: 1, name: draft.name, tasks: draft.tasks, end: draft.end, start: ymd(start), day: 1, run: 1, rem: {}, runs: [], days: {}, created: Date.now() };
-      save(); screen = 'today'; location.hash = 'today'; render();
-      toast(draft.startWhen === 'tomorrow' ? 'All set. Day 1 is tomorrow, ' + S.name + '.' : 'Day 1. Let\'s go, ' + S.name + '.');
+      save(); screen = native ? 'today' : 'phone'; location.hash = screen; render();
+      if (native) toast(draft.startWhen === 'tomorrow' ? 'All set. Day 1 is tomorrow, ' + S.name + '.' : 'Day 1. Let\'s go, ' + S.name + '.');
       if (native) notify.ensure().then(syncReminders);
     }
   };
@@ -147,8 +149,11 @@ function renderToday() {
   $('#dayT').textContent = 'DAY ' + S.day;
   $('#dateT').textContent = fmt(dateOf(S.day));
   $('#stamp').hidden = !done;
-  $('#banner').hidden = !preStart;
-  if (preStart) $('#bannerT').textContent = 'Day 1 starts ' + fmt(dateOf(1), { weekday: 'long' }) + '. Rest up, it starts for real tomorrow.';
+  const prepLeft = !native && prepSteps().some(x => !x.ok);
+  $('#banner').hidden = !preStart && !prepLeft;
+  $('#banner').classList.toggle('tap', !preStart && prepLeft);
+  $('#bannerT').textContent = preStart ? 'Day 1 starts ' + fmt(dateOf(1), { weekday: 'long' }) + '. Rest up, it starts for real tomorrow.'
+    : 'Finish getting your phone ready: photo album and reminders. Tap here.';
   $('#list').classList.toggle('wait', preStart);
   $('#list').innerHTML = S.tasks.map(t => {
     const rm = S.rem[t.id], on = !!r.t[t.id];
@@ -181,18 +186,24 @@ function toggle(id, force) {
     toast(S.day === DAYS ? 'Day 75. You did it, ' + S.name + '.' : 'Day ' + S.day + ' done. See you tomorrow.');
   }
 }
+const remLink = (t, hm) => `shortcuts://run-shortcut?name=${encodeURIComponent(SHORTCUTS.reminder.name)}&input=text&text=${encodeURIComponent(hm + '|' + APP.name + ': ' + t.n)}`;
 function remSheet(t) {
-  const cur = S.rem[t.id] || '';
+  const cur = S.rem[t.id] || '', ready = native || S.prep?.reminder;
   const s = sheet(`<div class="sheet" role="dialog" aria-label="Reminder"><h3>REMINDER</h3><div>${esc(t.n)}</div><input type="time" id="rt" value="${cur || '07:00'}">
-    ${notify.supported ? '' : '<p class="tip" style="margin:-6px 0 14px">On iPhone, web apps can\'t send alerts, so add this time to your Clock or Reminders app too. The time shows here as your plan.</p>'}
-    <div class="btns">${cur ? '<button class="btn o" id="rx">Remove</button>' : ''}<button class="btn k" id="rs">Save</button></div></div>`);
+    ${native ? '' : ready ? `<p class="tip" style="margin:-6px 0 14px">This adds a daily alarm called “${esc(APP.name)}: ${esc(t.n)}” to your Clock app.</p>`
+      : `<p class="tip" style="margin:-6px 0 14px">Set up the <b>${esc(SHORTCUTS.reminder.name)}</b> shortcut once, and this button adds a daily alarm to your Clock app.</p>`}
+    <div class="stack">${native ? '<button class="btn k w" id="rs">Save</button>' : ready ? '<button class="btn r w" id="rs">Add to Clock</button>'
+      : '<button class="btn r w" id="rsetup">Set up reminders</button><button class="btn o w" id="rs">Just save the time</button>'}
+    ${cur ? '<button class="btn o w" id="rx">Remove</button>' : ''}</div></div>`);
   s.querySelector('#rs').onclick = async () => {
     const v = s.querySelector('#rt').value; if (!v) return;
     S.rem[t.id] = v; await save(); close(); render();
     if (native) { const ok = await notify.ensure(); toast(ok ? 'Reminder set for ' + t12(v) : 'Turn on notifications for Forged in Settings to get reminders'); }
-    else toast('Reminder time saved: ' + t12(v));
+    else if (ready) { if (cur && cur !== v) toast('Delete the old ' + t12(cur) + ' alarm in Clock'); location.href = remLink(t, v); }
+    else toast('Time saved: ' + t12(v));
   };
-  const x = s.querySelector('#rx'); if (x) x.onclick = () => { delete S.rem[t.id]; save(); close(); render(); };
+  const su = s.querySelector('#rsetup'); if (su) su.onclick = () => { close(); location.hash = 'phone'; };
+  const x = s.querySelector('#rx'); if (x) x.onclick = () => { delete S.rem[t.id]; save(); close(); render(); if (!native && S.prep?.reminder) toast('Also delete the ' + t12(cur) + ' alarm in your Clock app'); };
 }
 let nt;
 $('#note').oninput = e => {
@@ -235,8 +246,8 @@ function savedSheet(blob) {
   const url = URL.createObjectURL(blob);
   const s = sheet(`<div class="sheet" role="dialog" aria-label="Save to Photos"><h3>DAY ${S.day} SAVED</h3><div class="sub">Keep a copy in your ${esc(APP.album)} album too.</div>
     <img class="shot" src="${url}" alt="Progress picture, day ${S.day}">
-    <div class="stack"><button class="btn r w" id="sv">Save to Photos</button><button class="btn o w" id="sk">Not now</button></div>
-    <p class="tip">In the share sheet, tap <b>Save to ${esc(APP.album)}</b>. No Shortcut yet? Tap <b>Save Image</b> instead.</p></div>`);
+    <div class="stack"><button class="btn r w" id="sv">Save to ${esc(APP.album)} album</button><button class="btn o w" id="sk">Not now</button></div>
+    <p class="tip">${S.prep?.photo ? `In the share sheet, scroll down and tap <b>${esc(SHORTCUTS.photo.name)}</b>.` : `In the share sheet, tap <b>Save Image</b>. To land it in your ${esc(APP.album)} album instead, set up the <b>${esc(SHORTCUTS.photo.name)}</b> shortcut in Settings, Phone setup.`}</p></div>`);
   const done = () => { URL.revokeObjectURL(url); close(); };
   s.querySelector('#sv').onclick = async () => { const ok = await shareImage(blob, `${APP.name}-Day-${S.day}.jpg`); done(); if (ok) toast('Sent to Photos'); };
   s.querySelector('#sk').onclick = done;
@@ -300,6 +311,57 @@ $('#sa').onchange = $('#sb').onchange = renderPhotos;
 $('#cx').oninput = e => $('#cmp').style.setProperty('--x', e.target.value + '%');
 $('#pg').onclick = e => { const b = e.target.closest('[data-n]'); if (b) viewPhoto(+b.dataset.n); };
 
+/* ---------- phone setup guide (web app) ---------- */
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+const scBuild = {
+  photo: () => `<ol><li>Tap <b>Open Shortcuts</b>. A new, empty shortcut opens.</li><li>Tap its name at the top and call it <b>${esc(SHORTCUTS.photo.name)}</b>.</li>
+    <li>Tap <b>ⓘ</b> (or the down arrow by the name), turn on <b>Show in Share Sheet</b>, and set it to receive <b>Images</b> only.</li>
+    <li>Search the actions for <b>Save to Photo Album</b>, add it, and pick the <b>${esc(APP.album)}</b> album. Tap Done.</li></ol>`,
+  reminder: () => `<ol><li>Tap <b>Open Shortcuts</b> and call the new shortcut <b>${esc(SHORTCUTS.reminder.name)}</b>.</li>
+    <li>Tap <b>ⓘ</b>, turn on <b>Show in Share Sheet</b>, and set it to receive <b>Text</b> only. That gives it a <b>Shortcut Input</b>.</li>
+    <li>Add <b>Split Text</b>: split <b>Shortcut Input</b> by <b>Custom</b>, and type a <b>|</b> (the straight bar).</li>
+    <li>Add <b>Get Item from List</b>: <b>First Item</b> from <b>Split Text</b>.</li>
+    <li>Add another <b>Get Item from List</b>: tap its list, pick <b>Split Text</b>, and choose <b>Last Item</b>.</li>
+    <li>Add <b>Create Alarm</b>: Time = the first <b>Item from List</b>, Label = the second <b>Item from List</b>, Repeat = every day. Tap Done.</li></ol>`,
+};
+function prepSteps() {
+  const P = S.prep || {}, sa = standalone();
+  const sc = (k, why) => {
+    const c = SHORTCUTS[k];
+    return { k, t: `Add the ${c.name} shortcut`, ok: !!P[k], why,
+      body: c.link ? '' : scBuild[k](),
+      acts: [c.link ? ['Add shortcut', c.link] : ['Open Shortcuts', 'shortcuts://create-shortcut']] };
+  };
+  return [
+    { k: 'home', t: 'Put Forged on your Home Screen', ok: sa || !!P.home,
+      why: sa ? 'Done. You opened Forged from its icon.' : 'Open this page in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>, then <b>Add</b>. Always open Forged from that icon, so your days stay on this phone.', acts: [] },
+    { k: 'album', t: `Make a ${APP.album} album in Photos`, ok: !!P.album,
+      why: `Your progress pictures go here, apart from the rest of your photos. In Photos, open <b>Albums</b>, tap <b>+</b>, then <b>New Album</b>, and name it <b>${esc(APP.album)}</b>.`, acts: [['Open Photos', 'photos-redirect://']] },
+    sc('photo', `After each progress picture, Forged hands it to this shortcut, which files it in your ${esc(APP.album)} album.`),
+    sc('reminder', 'Web apps can\'t set alarms by themselves. When you tap Add Reminder on a task, Forged hands the time to this shortcut, which adds a daily alarm to your Clock app.'),
+  ];
+}
+function renderPrep() {
+  const st = prepSteps(), left = st.filter(x => !x.ok).length;
+  $('#prep').innerHTML = `<div class="prep-h"><svg width="56" height="67"><use href="#diamond"/></svg><h1>GET YOUR PHONE READY</h1><p>${left ? `Four quick things so photos and reminders land in the right place. ${left} to go.` : 'All set. Your phone is ready.'}</p></div>
+  <ol class="steps">${st.map((x, i) => `<li class="step${x.ok ? ' ok' : ''}"><span class="num"><span>${x.ok ? '✓' : i + 1}</span></span>
+    <h2>${esc(x.t)}</h2><div class="why">${x.why}</div>${x.body ? `<div>${x.body}</div>` : '<div></div>'}
+    <div class="acts" style="grid-column:2">${x.acts.map(([l, h]) => `<a class="btn o" href="${esc(h)}"${h.startsWith('http') ? ' target="_blank" rel="noopener"' : ''}>${esc(l)}</a>`).join('')}
+    ${x.k === 'home' && standalone() ? '' : `<button class="btn ${x.ok ? 'done' : 'o'}" data-ok="${x.k}" aria-pressed="${x.ok}">${x.ok ? 'Done ✓' : 'Mark done'}</button>`}</div></li>`).join('')}</ol>
+  <div class="prep-foot"><button class="go" id="prepGo">${left ? 'FINISH LATER' : 'GO TO TODAY'}</button></div>`;
+}
+$('#prep').onclick = e => {
+  const ok = e.target.closest('[data-ok]');
+  if (ok) { S.prep = S.prep || {}; S.prep[ok.dataset.ok] = !S.prep[ok.dataset.ok]; if (S.prep[ok.dataset.ok]) haptic.tap(); save(); renderPrep(); return; }
+  if (e.target.closest('#prepGo')) {
+    location.hash = 'today';
+    toast(preStart ? 'All set. Day 1 is tomorrow, ' + S.name + '.' : 'Day ' + S.day + '. Let\'s go, ' + S.name + '.');
+  }
+};
+$('#banner').onclick = () => { if (!preStart) location.hash = 'phone'; };
+$('#gateSkip').onclick = () => { sessionStorage.setItem('forged-skip-install', '1'); render(); };
+
 /* ---------- routing ---------- */
 function render() {
   const setup = !S;
@@ -307,13 +369,19 @@ function render() {
   $('#s-setup').hidden = !setup;
   $('#s-today').hidden = setup || screen !== 'today';
   $('#s-progress').hidden = setup || screen !== 'progress';
+  $('#s-prep').hidden = setup || screen !== 'phone';
   document.body.classList.toggle('light', !setup && screen === 'today');
   statusBar(true);
   if (!setup) preStart = !S.finished && dayNumber(S.start, S.end) < 1;
-  if (setup) { if (!draft) draft = newDraft(); if (!$('#setupForm').innerHTML) bindForm($('#setupForm'), false); return; }
-  screen === 'today' ? renderToday() : renderProgress();
+  if (setup) {
+    const gate = !native && isIOS && !standalone() && !sessionStorage.getItem('forged-skip-install');
+    $('#gate').hidden = !gate; $('#setupBody').hidden = gate;
+    if (gate) return;
+    if (!draft) draft = newDraft(); if (!$('#setupForm').innerHTML) bindForm($('#setupForm'), false); return; }
+  screen === 'today' ? renderToday() : screen === 'phone' ? renderPrep() : renderProgress();
 }
-function go() { screen = location.hash === '#progress' ? 'progress' : 'today'; if (!modalOpen) close(); render(); scrollTo(0, 0); }
+const route = () => (location.hash === '#progress' ? 'progress' : location.hash === '#phone' && !native ? 'phone' : 'today');
+function go() { screen = route(); if (!modalOpen) close(); render(); scrollTo(0, 0); }
 $('#toProgress').onclick = () => { location.hash = 'progress'; };
 $('#toToday').onclick = () => { location.hash = 'today'; };
 addEventListener('hashchange', go);
@@ -383,7 +451,7 @@ async function syncReminders() {
 (async () => {
   await load();
   if (!native && navigator.storage?.persist) navigator.storage.persist().catch(() => {});
-  screen = location.hash === '#progress' ? 'progress' : 'today';
+  screen = route();
   if (S) { preStart = dayNumber(S.start, S.end) < 1; }
   render();
   tick();
